@@ -20,5 +20,19 @@ async def index(request: Request):
         name='index.html',
     )
 
+@app.get('/login', response_class=HTMLResponse)
+async def login(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name='login.html',
+    )
+
+@app.get('/logout', response_class=HTMLResponse)
+async def logout(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name='logout.html',
+    )
+
 if __name__ == '__main__':
     uvicorn.run("main:app", host='127.0.0.1', port=8080, reload=True)
