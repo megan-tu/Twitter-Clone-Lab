@@ -1,0 +1,16 @@
+.menu-bar {
+    list-style: none;
+    margin: 20px 0;
+    padding: 0;
+    display: flex;
+    gap: 10px;
+}
+
+.menu-bar li {
+    background-color: lightgray;
+    padding: 10px;
+}
+
+.menu-bar li:hover {
+    background-color: snow;
+}

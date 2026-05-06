@@ -2,6 +2,17 @@
 
 {% block content %}
 <h2>Main Page</h2>
+<img src="{{ url_for('static', path='cute_bird.jpg') }}" width="200" alt="bird-logo">
+<hr>
 
-<p>username: {{username}}</p>
+{% for msg in messages %}
+    <div>
+        <p>{{ msg.username }}</p>
+        <p>Age: {{ msg.age }}</p>
+        <p>{{ msg.message }}</p>
+        <p>{{ msg.created_at }}</p>
+        <hr>
+    </div>
+{% endfor %}
+
 {% endblock %}
