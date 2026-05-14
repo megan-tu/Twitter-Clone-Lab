@@ -2,4 +2,16 @@
 
 {% block content %}
 <h2>Create User Page</h2>
+<form>
+    <table>
+        <tr><td>username: </td><td><input name="username"></td></tr>
+        <tr><td>password: </td><td><input name="password" type="password"></td></tr>
+        <tr><td>confirm password: </td><td><input name="password2" type="password"></td></tr>
+        <tr><td>age: </td><td><input name="age" type="number"></td></tr>
+        <tr><td>          </td><td><input name="Create Account" type="submit"></td></tr>
+    </table>
+</form>
+{% if error %}
+    <p style="color:red;">{{error}}</p>"
+{% endif %}
 {% endblock %}

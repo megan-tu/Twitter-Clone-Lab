@@ -2,4 +2,13 @@
 
 {% block content %}
 <h2>Create Message Page</h2>
+<form>
+    <table>
+        <tr><td>message: </td><td><input name="message" type="text" rows="5" cols="50"></td></tr>
+        <tr><td>          </td><td><input name="Post Message" type="submit"></td></tr>
+    </table>
+</form>
+{% if error %}
+<p style="color:red;">{{error}}</p>"
+{% endif %}
 {% endblock %}

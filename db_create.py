@@ -12,6 +12,8 @@ parser = argparse.ArgumentParser(description='Create a database for the twitter 
 parser.add_argument('--db_file', default='twitter_clone.db')
 args = parser.parse_args()
 
+import random
+
 # connect to the database
 con = sqlite3.connect(args.db_file)   # con, conn = connection; always exactly 1 of these variables per python project
 cur = con.cursor()                    # cur = cursor; for our purposes, exactly 1 of these per python file
@@ -25,6 +27,7 @@ CREATE TABLE users (
     age INTEGER
 );
 '''
+
 cur.execute(sql)     # cur.execute() actually runs the SQL code
 con.commit()         # "commit" means "save" in SQL terminology; not always required, but never wrong
 
@@ -45,7 +48,9 @@ create table messages (
     id integer primary key,
     sender_id integer not null,
     message text not null,
-    created_at timestamp not null default current_timestamp
+    created_at timestamp not null default current_timestamp,
+    edited_at "CURRENT_TIMESTAMP",
+    is_edited INTEGER DEFAULT 0
     );
 '''
 cur.execute(sql)
@@ -84,4 +89,47 @@ insert into messages (sender_id,message) values
     (7, 'WTF is SQL?!  I thought you liked the snake thing.');
 '''
 cur.execute(sql)
+con.commit()
+
+
+usernames = [
+    "Alex", "Sam", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie",
+    "Avery", "Quinn", "Blake", "Drew", "Cameron", "Skyler", "Parker",
+]
+
+messages_pool = [
+    "Hello world!",
+    "This is amazing",
+    "I love this app",
+    "Python is fun",
+    "SQLite is fast",
+    "What a day!",
+    "I am learning FastAPI",
+    "Coding is life",
+    "This tweet is random",
+    "Hello from my account"
+]
+
+users = []
+for i in range(200):
+    username = f"user_{i}_{random.choice(usernames)}"
+    password = "pass" + str(i)
+    age = random.randint(13, 80)
+
+    cur.execute(
+        "INSERT INTO users (username, password, age) VALUES (?, ?, ?)",
+        (username, password, age)
+    )
+
+    users.append(cur.lastrowid)
+
+for user_id in users:
+    for i in range(200):
+        msg = random.choice(messages_pool)
+        msg = f"{msg} #{i}"
+
+        cur.execute(
+            "INSERT INTO messages (sender_id, message) VALUES (?, ?)",
+            (user_id, msg)
+        )
 con.commit()

@@ -7,12 +7,47 @@
 
 {% for msg in messages %}
     <div>
-        <p>{{ msg.username }}</p>
+        <p>{{ msg.username | safe }}</p>
         <p>Age: {{ msg.age }}</p>
-        <p>{{ msg.message }}</p>
+        <p class="message-body">{{ msg.message | safe }}</p>
         <p>{{ msg.created_at }}</p>
+        {% if msg.is_edited %}
+            <span class="edited-tag">
+                (edited {{ msg.edited_at }})
+            </span>
+        {% endif %}
+
+        {% if username == msg.username %}
+            <a href="/edit_message/{{msg.id}}">
+                Edit
+            </a>
+            <a href="/delete_message/{{msg.id}}">
+                Delete
+            </a>
+        {% endif %}
         <hr>
     </div>
 {% endfor %}
+{% if is_logged_in %}
+    <hr>
+    <form action="/delete_account" method="post">
+    <button type="submit" onclick="return confirm('Are you sure you want to delete your account?')">
+        Delete Account
+    </button>
+</form>
+{% endif %}
+{% if page > 0%}
+    <a href="/?page={{ page - 1 }}">
+        Previous
+    </a>
+{% endif %}
 
+<span style="margin: 0 10px;">
+    Page {{ page + 1 }}
+</span>
+{% if messages|length == 50 %}
+    <a href="/?page={{ page + 1 }}">
+        Next
+    </a>
+{% endif %}
 {% endblock %}

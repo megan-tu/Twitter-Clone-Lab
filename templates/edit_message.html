@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Edit Message Page</h2>
+<form action="/edit_message/{{ message_id }}" method="get">
+    <table>
+        <tr><td>message: </td><td><input name="message" type="text" value="{{ current_message }}"rows="5" cols="50"></td></tr>
+        <tr><td>          </td><td><input name="Post Message" type="submit" value="Save Changes"></td></tr>
+    </table>
+</form>
+{% if error %}
+<p style="color:red;">{{error}}</p>"
+{% endif %}
+{% endblock %}
