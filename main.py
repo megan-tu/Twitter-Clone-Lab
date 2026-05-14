@@ -67,17 +67,18 @@ async def index(request: Request):
     message = None
     created_at = None
     username = None
-    con = sqlite3.connect('twitter_clone.db')
-    cur = con.cursor()
-    sql = """
-    SELECT messages.id, messages.message, messages.created_at, messages.edited_at, messages.is_edited, users.username, users.age
-    FROM messages JOIN users On messages.sender_id = users.id
-    ORDER by messages.created_at DESC
-    LIMIT ? OFFSET ?;
-    """
-    cur.execute(sql, (limit, offset))
+    with sqlite3.connect('twitter_clone.db') as con:
+        cur = con.cursor()
+        sql = """
+        SELECT messages.id, messages.message, messages.created_at, messages.edited_at, messages.is_edited, users.username, users.age
+        FROM messages JOIN users On messages.sender_id = users.id
+        ORDER by messages.created_at DESC
+        LIMIT ? OFFSET ?;
+        """
+        cur.execute(sql, (limit, offset))
+        rows = cur.fetchall()
     messages = []
-    for row in cur.fetchall():
+    for row in rows:
         messages.append({
             "id": row[0],
             "message": linkify(row[1]),
@@ -143,14 +144,7 @@ async def login(request: Request):
 
 @app.get('/logout', response_class=HTMLResponse)
 async def logout(request: Request):
-    response = templates.TemplateResponse(
-        request=request,
-        name='logout.html',
-        context={
-            'is_logged_in': check_credentials(request),
-            'username': check_credentials(request),
-        }
-    )
+    response = RedirectResponse(url='/', status_code=302)
     response.delete_cookie(key='username')
     response.delete_cookie(key='password')
     return response
@@ -201,20 +195,18 @@ async def create_message(request: Request):
     message = request.query_params.get('message')
     error = None
     if message:
-        con = sqlite3.connect('twitter_clone.db')
-        cur = con.cursor()
-        sql = """
-        SELECT id FROM users WHERE username = ?;
-        """
-        cur.execute(sql, (username,))
-        row = cur.fetchone()
-        sender_id = row[0]
-        sql = """
-        INSERT INTO messages (sender_id, message) VALUES (?, ?);
-        """
-        cur.execute(sql, (sender_id, message))
-        con.commit()
-        con.close()
+        with sqlite3.connect('twitter_clone.db', timeout=10) as con:
+            cur = con.cursor()
+            sql = """
+            SELECT id FROM users WHERE username = ?;
+            """
+            cur.execute(sql, (username,))
+            row = cur.fetchone()
+            sender_id = row[0]
+            sql = """
+            INSERT INTO messages (sender_id, message) VALUES (?, ?);
+            """
+            cur.execute(sql, (sender_id, message))
         return RedirectResponse(url='/', status_code=302)
     return templates.TemplateResponse(
         request=request,
@@ -232,25 +224,23 @@ async def delete_message(request: Request, message_id: int):
     username = check_credentials(request)
     if username is None:
         return RedirectResponse(url='/login', status_code=302)
-    con = sqlite3.connect('twitter_clone.db')
-    cur = con.cursor()
+    with sqlite3.connect('twitter_clone.db') as con:
+        cur = con.cursor()
 
-    sql = """
-    SELECT messages.id FROM messages
-    JOIN users ON messages.sender_id = users.id
-    WHERE messages.id = ? AND users.username = ?;
-    """
-
-    cur.execute(sql, (message_id, username))
-    row = cur.fetchone()
-    if row is not None:
         sql = """
-        DELETE FROM messages WHERE id = ?;
+        SELECT messages.id FROM messages
+        JOIN users ON messages.sender_id = users.id
+        WHERE messages.id = ? AND users.username = ?;
         """
-        cur.execute(sql, (message_id,))
-        con.commit()
 
-    con.close()
+        cur.execute(sql, (message_id, username))
+        row = cur.fetchone()
+        if row is not None:
+            sql = """
+            DELETE FROM messages WHERE id = ?;
+            """
+            cur.execute(sql, (message_id,))
+
     return RedirectResponse(url='/', status_code=302)
 
 @app.get('/edit_message/{message_id}', response_class=HTMLResponse)
@@ -259,35 +249,31 @@ async def edit_message(request: Request, message_id: int):
     username = check_credentials(request)
     if username is None:
         return RedirectResponse(url='/login', status_code=302)
-    con = sqlite3.connect('twitter_clone.db')
-    cur = con.cursor()
+    with sqlite3.connect('twitter_clone.db', timeout=10) as con:
+        cur = con.cursor()
 
-    sql = """
-    SELECT messages.message FROM messages
-    JOIN users ON messages.sender_id = users.id
-    WHERE messages.id = ? AND users.username = ?;
-    """
-
-    cur.execute(sql, (message_id, username))
-    row = cur.fetchone()
-    if row is None:
-        con.close()
-        return RedirectResponse(url='/', status_code=302)
-    current_message = row[0]
-    new_message = request.query_params.get('message')
-    if new_message is not None and new_message.strip() != "":
         sql = """
-        UPDATE messages
-        SET message = ?,
-            edited_at = ?,
-            is_edited = 1
-        WHERE id = ?;
+        SELECT messages.message FROM messages
+        JOIN users ON messages.sender_id = users.id
+        WHERE messages.id = ? AND users.username = ?;
         """
-        cur.execute(sql, (new_message, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), message_id))
-        con.commit()
-        con.close()
-        return RedirectResponse(url='/', status_code=302)
-    con.close()
+
+        cur.execute(sql, (message_id, username))
+        row = cur.fetchone()
+        if row is None:
+            return RedirectResponse(url='/', status_code=302)
+        current_message = row[0]
+        new_message = request.query_params.get('message')
+        if new_message is not None and new_message.strip() != "":
+            sql = """
+            UPDATE messages
+            SET message = ?,
+                edited_at = ?,
+                is_edited = 1
+            WHERE id = ?;
+            """
+            cur.execute(sql, (new_message, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), message_id))
+            return RedirectResponse(url='/', status_code=302)
     return templates.TemplateResponse(
         request=request,
         name='edit_message.html',
@@ -305,31 +291,30 @@ async def delete_account(request: Request):
     username = check_credentials(request)
     if username is None:
         return RedirectResponse(url='/login', status_code=302)
-    con = sqlite3.connect('twitter_clone.db')
-    cur = con.cursor()
-    sql = """
-    SELECT id FROM users
-    WHERE username = ?;
-    """
-
-    cur.execute(sql, (username,))
-    row = cur.fetchone()
-    if row is not None:
-        user_id = row[0]
+    with sqlite3.connect('twitter_clone.db', timeout=10) as con:
+        cur = con.cursor()
         sql = """
-        DELETE FROM messages
-        WHERE sender_id = ?;
+        SELECT id FROM users
+        WHERE username = ?;
         """
 
-        cur.execute(sql, (user_id,))
-        sql = """
-        DELETE FROM users
-        WHERE id = ?;
-        """
+        cur.execute(sql, (username,))
+        row = cur.fetchone()
+        if row is not None:
+            user_id = row[0]
+            sql = """
+            DELETE FROM messages
+            WHERE sender_id = ?;
+            """
 
-        cur.execute(sql, (user_id,))
-        con.commit()
-    con.close()
+            cur.execute(sql, (user_id,))
+            sql = """
+            DELETE FROM users
+            WHERE id = ?;
+            """
+
+            cur.execute(sql, (user_id,))
+            con.commit()
     response = RedirectResponse(url='/', status_code=302)
     response.delete_cookie(key='username')
     response.delete_cookie(key='password')
